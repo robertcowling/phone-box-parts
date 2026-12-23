@@ -1,0 +1,48 @@
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      scale: {default: '33'}
+      samples: {default: '12'}
+      step: {default: '2', description: 'every nth frame of 720'}
+permissions: {contents: read}
+env: {B: blender-4.5.18-linux-x64}
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/cache@v4
+        id: c
+        with: {path: '~/blender', key: 'blender-4.5.18'}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          curl -sfLO https://download.blender.org/release/Blender4.5/$B.tar.xz
+          curl -sf https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256 | grep $B.tar.xz | sha256sum -c
+          mkdir -p ~/blender && tar xf $B.tar.xz -C ~/blender --strip-components 1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 > /dev/null
+      - name: frames
+        env: {SCALE: '${{ inputs.scale }}', SAMPLES: '${{ inputs.samples }}', STEP: '${{ inputs.step }}', I: '${{ matrix.i }}'}
+        run: |
+          set -o pipefail; mkdir -p out
+          for ((n = I * STEP; n < 720; n += 20 * STEP)); do
+            f=$(printf 'f%04d.png' $n); t=$(python3 -c "print($n / 30)")
+            ~/blender/blender -b -P scene.py -- --t $t --scale $SCALE --samples $SAMPLES --out out/$f 2>&1 | grep -E 'RENDER|rror'; test -s out/$f
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.i }}', path: out/*, retention-days: 3, compression-level: 0}
+  one:       # a single full-size frame: the finished look, and how long the full film would take
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: |
+          curl -sfL https://download.blender.org/release/Blender4.5/$B.tar.xz | tar xJ
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 > /dev/null
+          mkdir -p out; $B/blender -b -P scene.py -- --t 9.5 --scale 100 --samples 40 --out out/full.png 2>&1 | grep -E 'RENDER|rror'; test -s out/full.png
+      - uses: actions/upload-artifact@v4
+        with: {name: full, path: out/full.png, retention-days: 3}
