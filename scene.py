@@ -70,7 +70,7 @@ def water():
     m, t, o = nodes("water"); g = t.nodes.new("ShaderNodeBsdfGlass"); g.inputs["IOR"].default_value = 1.33; g.inputs["Roughness"].default_value = 0; g.inputs["Color"].default_value = (.93, .99, 1, 1)
     tr = t.nodes.new("ShaderNodeBsdfTransparent"); lp = t.nodes.new("ShaderNodeLightPath"); x = t.nodes.new("ShaderNodeMixShader")   # shadow rays pass, so the lamp lights what is under water
     t.links.new(lp.outputs["Is Shadow Ray"], x.inputs[0]); t.links.new(g.outputs[0], x.inputs[1]); t.links.new(tr.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs["Surface"])
-    v = t.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (.40, .72, .80, 1); v.inputs["Density"].default_value = .95; t.links.new(v.outputs[0], o.inputs["Volume"]); return m
+    v = t.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (.30, .66, .80, 1); v.inputs["Density"].default_value = 2.3; t.links.new(v.outputs[0], o.inputs["Volume"]); return m
 PANE, WATER = thin_glass(), water(); DROP = water(); DROP.node_tree.links.remove(DROP.node_tree.nodes["Material Output"].inputs["Volume"].links[0])
 def drops(n, xs, zs, y, big=.0042, runs=0):        # raindrops standing on a face, drawn as flattened beads
     V, F = [], []; U, K = 8, 3
