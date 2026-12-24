@@ -8,7 +8,7 @@ a = argparse.ArgumentParser(); a.add_argument("--depth", type=float, default=Non
 a.add_argument("--samples", type=int, default=32); a.add_argument("--out", default="work/draft.png"); a.add_argument("--t", type=float, default=0)
 a.add_argument("--crop", type=float, nargs=4)   # x0 x1 y0 y1, 0 to 1, from the bottom left
 A = a.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-if A.depth is None: A.depth = timeline.depth(A.t)
+LEVEL = A.depth if A.depth is not None else timeline.level(A.t); A.depth = min(LEVEL, timeline.FULL)
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; C = S.collection; random.seed(4)
 
 # ---------- materials
@@ -137,6 +137,7 @@ ring = [(i, 0) for i in range(RN)] + [(RN, j) for j in range(RN)] + [(i, RN) for
 for k in range(len(ring)): q = (k + 1) % len(ring); b.faces.new((low[k], low[q], g[ring[q]], g[ring[k]]))
 me = bpy.data.meshes.new("roof"); b.to_mesh(me); b.free(); o = add("roof", me, RED); d = o.modifiers.new("b", "BEVEL"); d.width = .012; d.segments = 3; d.limit_method = "ANGLE"
 
+hz_top = hz
 # inside: back wall, notice board, phone, lamp
 box(-W + P, W - P, FACE - .04, FACE, Z0, ZT, RED); by = FACE - .045
 box(-W + P, W - P, by - .012, by, Z0, 1.95, CREAM, .004); box(-.17, .17, by - .16, by - .012, 1.02, 1.50, BLACK, .015); box(-.13, .06, by - .168, by - .15, 1.30, 1.46, STEEL, .004); box(-.13, .13, by - .166, by - .15, 1.06, 1.16, STEEL, .004)
@@ -162,9 +163,43 @@ if A.depth > 0:
     for p in o.data.polygons: p.use_smooth = p.normal.z > .5
     # the duck
     dk = [ball((0, 0, .035), .085, DUCK, (1.25, .9, .68)), ball((.062, 0, .125), .052, DUCK), ball((-.1, 0, .068), .034, DUCK, (1.3, .8, .7)), ball((.118, 0, .118), .024, BEAK, (1.2, 1, .45))] + [ball((.098, s * .028, .142), .0085, BLACK) for s in (-1, 1)] + [ball((-.015, s * .07, .05), .045, DUCK, (1.2, .4, .7)) for s in (-1, 1)]
-    e = bpy.data.objects.new("duck", None); C.objects.link(e); e.location = (.0, -.22, min(zt + wave(.0, -.22) - .004, 1.785 + .012 * math.sin(1.9 * t))); e.rotation_euler = (.05 * math.sin(1.3 * t), -.06 + .04 * math.sin(1.7 * t), math.radians(-28 + 9 * math.sin(.8 * t)))
+    e = bpy.data.objects.new("duck", None); C.objects.link(e); OUT = LEVEL > 2.56; e.location = (.04, -.33, Z0 + LEVEL + 1.6 * wave(.04, -.33) - .004 + .22 * math.sin(math.pi * min(1, (LEVEL - 2.56) / .32))) if OUT else (.0, -.22, min(zt + wave(.0, -.22) - .004, 1.785 + .012 * math.sin(1.9 * t))); e.rotation_euler = (.05 * math.sin(1.3 * t), -.06 + .04 * math.sin(1.7 * t), math.radians(-28 + 9 * math.sin(.8 * t)))
     for o in dk: o.parent = e
 
+# ---------- Seathwaite: the water goes on up, out through the roof, as a clear column the size of the box
+if LEVEL > 2.26:
+    m, tt, o = nodes("column"); gl = N(m, "BsdfGlass", IOR=1.33, Roughness=0.0, Color=(.90, .98, 1, 1)); tr = N(m, "BsdfTransparent"); em = N(m, "Emission", Color=(.16, .62, .85, 1)); lw = N(m, "LayerWeight"); lp = N(m, "LightPath"); a_ = N(m, "AddShader"); x_ = N(m, "MixShader"); K_ = tt.links
+    K_.new(ramp(m, calc(m, "POWER", lw.outputs["Facing"], 3), 0, 1, .022, .17), em.inputs["Strength"]); K_.new(gl.outputs[0], a_.inputs[0]); K_.new(em.outputs[0], a_.inputs[1]); K_.new(lp.outputs["Is Shadow Ray"], x_.inputs[0]); K_.new(a_.outputs[0], x_.inputs[1]); K_.new(tr.outputs[0], x_.inputs[2]); K_.new(x_.outputs[0], o.inputs["Surface"])
+    v = N(m, "VolumeAbsorption", Color=(.30, .66, .80, 1), Density=1.0); K_.new(v.outputs[0], o.inputs["Volume"])
+    b = bmesh.new(); g = {}; n = 90; J = W + .012; zc = Z0 + LEVEL; ROWS = 40; rnd = lambda x, y: (max(-J, min(J, x)), max(-J, min(J, y)))
+    side = lambda x, y, z: 1 + .017 * math.sin(7 * z - 3.1 * t + 5 * x) + .010 * math.sin(15 * z - 5.3 * t + 9 * y) + .005 * math.sin(31 * z - 8 * t + 23 * (x + y))       # its sides slide and shiver
+    for i in range(n + 1):
+        for j in range(n + 1): x = -J + 2 * J * i / n; y = -J + 2 * J * j / n; q = side(x, y, zc); g[i, j] = b.verts.new((x * q, y * q, zc + 1.6 * wave(x, y)))
+    for i in range(n):
+        for j in range(n): b.faces.new((g[i, j], g[i + 1, j], g[i + 1, j + 1], g[i, j + 1]))
+    ring = [(i, 0) for i in range(n)] + [(n, j) for j in range(n)] + [(i, n) for i in range(n, 0, -1)] + [(0, j) for j in range(n, 0, -1)]; prev = [g[q] for q in ring]
+    for r_ in range(1, ROWS + 1):
+        z = zc + (2.262 - zc) * r_ / ROWS; cur = []
+        for q in ring: x = -J + 2 * J * q[0] / n; y = -J + 2 * J * q[1] / n; k = side(x, y, z); cur.append(b.verts.new((x * k, y * k, z)))
+        for k in range(len(ring)): q = (k + 1) % len(ring); b.faces.new((cur[k], cur[q], prev[q], prev[k]))
+        prev = cur
+    b.faces.new(prev[::-1]); bmesh.ops.recalc_face_normals(b, faces=b.faces); me = bpy.data.meshes.new("column"); b.to_mesh(me); b.free(); add("column", me, m, True)
+    BUB = mat("bubble", (.8, .95, 1), .1, emit=(.45, .85, 1), power=.2); g_ = random.Random(11)
+    for k in range(120):       # bubbles going up through it
+        x, y, r_, sp = g_.uniform(-.4, .4), g_.uniform(-.4, .4), g_.uniform(.0016, .0062), g_.uniform(.35, .8); z = 2.3 + (g_.uniform(0, 1.6) + sp * t) % 1.6
+        if z < zc - .03 and z > hz_top(x, y) + .02: ball((x + .015 * math.sin(6 * z + k), y, z), r_, BUB)
+# ---------- the gauge board: a river level board, marked every 10 cm from the floor of the box
+BX, BY = .755, -.30; BW = .105; HT = min(4.2, max(2.5, LEVEL + .42)); WHITE = mat("board", (.78, .77, .70), .45); L_ = WHITE.node_tree.links; b_ = WHITE.node_tree.nodes["Principled BSDF"]
+c_ = mix(WHITE, calc(WHITE, "MULTIPLY", noise(WHITE, 22, (1, 1, .07), .5, .75), .55), (.62, .59, .48), (.20, .16, .10)); L_.new(c_, b_.inputs["Base Color"]); L_.new(c_, b_.inputs["Emission Color"]); b_.inputs["Emission Strength"].default_value = .05
+MARK = mat("mark", (.012, .013, .016), .4); box(BX - .03, BX + .03, BY + .012, BY + .07, 0, Z0 + HT + .06, BLACK, .004); box(BX - BW, BX + BW, BY, BY + .014, Z0, Z0 + HT, WHITE, .003)
+for k in range(int(HT * 10)):
+    z = Z0 + k * .1; box(BX - BW + .004, BX - BW + (.075 if k % 10 == 0 else .055 if k % 5 == 0 else .038), BY - .003, BY + .002, z, z + .05, MARK)
+def write(body, size, x, z, m):
+    c = bpy.data.curves.new("n", "FONT"); c.body = body; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.extrude = .002; c.font = bpy.data.fonts.load("C:/Windows/Fonts/arialbd.ttf" if os.name == "nt" else "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf")
+    o = bpy.data.objects.new("n", c); C.objects.link(o); c.materials.append(m); o.location = (x, BY - .004, z); o.rotation_euler.x = math.pi / 2
+RUST = mat("redmark", (.45, .012, .012), .4)
+for k in [k for k in range(1, 9) if k * .5 + .22 < HT]: write(f"{k // 2}" if k % 2 == 0 else "5", .205 if k % 2 == 0 else .085, BX + .038, Z0 + k * .5 + (.10 if k % 2 == 0 else 0), RUST if k % 2 == 0 else MARK)
+for k in [k for k in range(1, 5) if k < HT]: box(BX - BW, BX + BW, BY - .0025, BY + .001, Z0 + k - .004, Z0 + k + .004, RUST)
 # ---------- the street
 WET = mat("pavement", (.09, .088, .084), .5); nd = WET.node_tree; pb = nd.nodes["Principled BSDF"]; oi = N(WET, "ObjectInfo"); tone = ramp(WET, oi.outputs["Random"], 0, 1, 0, .8)
 gc_ = mix(WET, tone, (.115, .11, .10), (.055, .055, .056)); gc_ = mix(WET, noise(WET, 160, lo=.45, hi=.62, detail=3), gc_, (.035, .035, .035)); gc_ = mix(WET, calc(WET, "MULTIPLY", noise(WET, 2.2), .6), gc_, (.03, .029, .027)); nd.links.new(gc_, pb.inputs["Base Color"])
@@ -199,16 +234,17 @@ for m in WIN: p = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength
 GLOW = mat("street", emit=(1, .50, .16), power=45); HEAD = mat("head", emit=(1, .86, .66), power=60); TAIL = mat("tail", emit=(1, .03, .01), power=22); GREEN = mat("green", emit=(.05, 1, .45), power=16)
 for x, y, z, r, m in ((3.75, 15, .7, .07, HEAD), (4.5, 15, .7, .07, HEAD), (8.2, 17, .8, .06, TAIL), (9.0, 17, .8, .06, TAIL), (5.1, 19, 2.9, .08, GREEN), (6.2, 23, 3.0, .07, GLOW), (11.4, 23, 3.4, .07, GLOW), (5.9, 23, 1.6, .05, HEAD), (10.6, 23, 2.4, .05, HEAD), (11.9, 23, 1.2, .05, GLOW)): ball((x - (.16 * A.t if m is HEAD and y == 15 else 0), y + (.35 * A.t if m is TAIL else 0), z), r, m)
 for x, y in ((4.75, 18), (9.9, 20), (-4, 20), (15, 19)): box(x - .05, x + .05, y - .05, y + .05, 0, 4.5, BLACK); ball((x, y, 4.6), .16, GLOW); light("POINT", (x, y - .4, 4.4), 520, (1, .6, .28), .15)
-light("AREA", (-4.2, -4.4, 5.2), 330, (.66, .78, 1), 2.6, (0, 0, 1.1)); light("AREA", (2.6, 3.4, 4.2), 420, (1, .58, .26), .5, (0, 0, 1.3)); light("AREA", (3.4, -2.6, 3.8), 90, (1, .64, .36), 1.0, (0, 0, 1.2)); light("POINT", (0, -.05, 1.98), 15, (1, .80, .54), .12)
+light("AREA", (-4.2, -4.4, 5.2), 330, (.66, .78, 1), 2.6, (0, 0, 1.1)); light("AREA", (2.6, 3.4, 4.2), 420, (1, .58, .26), .5, (0, 0, 1.3)); light("AREA", (3.4, -2.6, 3.8), 90, (1, .64, .36), 1.0, (0, 0, 1.2)); light("AREA", (2.4, -4.2, 5.4), 150, (.70, .82, 1), 1.6, (.2, 0, 3.2)); light("AREA", (-1.6, 3.6, 4.6), 260 if LEVEL > 2.3 else 60, (.45, .78, 1), 1.0, (0, 0, 3.1)); light("POINT", (0, -.05, 1.98), 15, (1, .80, .54), .12)
 if A.depth > .15: light("POINT", (0, -.12, Z0 + A.depth * .55), 3.2 * min(1, A.depth), (.85, 1, .9), .12).visible_camera = False
 
 # ---------- rain: thin streaks, a little brighter towards the lamps
 m, tt, oo = nodes("rain"); e = tt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (.72, .82, 1, 1); e.inputs[1].default_value = .5; tr = tt.nodes.new("ShaderNodeBsdfTransparent"); x = tt.nodes.new("ShaderNodeMixShader"); x.inputs[0].default_value = .15
 tt.links.new(tr.outputs[0], x.inputs[1]); tt.links.new(e.outputs[0], x.inputs[2]); tt.links.new(x.outputs[0], oo.inputs[0])
-V, F = [], []
+V, F = [], []; CAM = timeline.camera(A.t)[0]
 for k in range(5200):
     y = random.uniform(-4.5, 14); sp = 1.3 + (y + 9) * .17; x0 = random.uniform(-sp, sp); L = random.uniform(.16, .42); w = random.uniform(.0006, .0012); z = (random.uniform(0, 6) - 7 * t) % 6; x0 += .07 * z
-    if abs(x0) < W + .06 and abs(y) < W + .06 and z < 2.6: continue
+    if abs(x0) < W + .06 and abs(y) < W + .06 and z < max(2.6, Z0 + LEVEL): continue
+    if math.dist((x0, y, z), CAM) < 1.6: continue
     q = len(V); V += [(x0 - w, y, z), (x0 + w, y, z), (x0 + w + L * .07, y, z + L), (x0 - w + L * .07, y, z + L)]; F.append((q, q + 1, q + 2, q + 3))
 me = bpy.data.meshes.new("rain"); me.from_pydata(V, [], F); add("rain", me, m).visible_shadow = False
 
@@ -225,7 +261,7 @@ me = bpy.data.meshes.new("splash"); me.from_pydata(V, [], F); add("splash", me, 
 # ---------- sky, camera, render
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.020, .030, .055, 1); bg.inputs[1].default_value = .7
 c = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", c); C.objects.link(cam); S.camera = cam; CP, CT, CL = timeline.camera(A.t); cam.location = CP; cam.rotation_euler = (Vector(CT) - cam.location).to_track_quat("-Z", "Y").to_euler()
-c.sensor_fit = "VERTICAL"; c.sensor_height = 36; c.lens = CL; c.dof.use_dof = True; c.dof.focus_distance = math.hypot(CP[0], CP[1]) - .45; c.dof.aperture_fstop = .55 * (CL / 88) ** 1.3
+c.sensor_fit = "VERTICAL"; c.sensor_height = 36; c.lens = CL; c.dof.use_dof = True; c.dof.focus_distance = math.dist(CP, (0, -.36, min(max(CP[2], 1.2), max(1.5, CT[2])))); c.dof.aperture_fstop = .55 * (CL / 88) ** 1.3 * (9.2 / math.hypot(CP[0], CP[1])) ** 1.4
 r = S.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, A.scale; y = S.cycles; y.device = "CPU"; y.samples = A.samples; y.use_adaptive_sampling = True; y.adaptive_threshold = .03
 y.seed = round(A.t * 30); y.use_denoising = True; y.denoiser = "OPENIMAGEDENOISE"; y.max_bounces = 14; y.transmission_bounces = 10; y.transparent_max_bounces = 16; y.diffuse_bounces = 3; y.glossy_bounces = 5; y.caustics_reflective = y.caustics_refractive = False; y.sample_clamp_indirect = 4
 S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = .6; r.image_settings.file_format = "PNG"; r.filepath = os.path.join(H, A.out)
