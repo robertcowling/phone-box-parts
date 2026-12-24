@@ -51,15 +51,15 @@ def ramp(m, v, a, b, c=0, d=1): r = N(m, "MapRange", From_Min=a, From_Max=b, To_
 RED = mat("red", (.36, .008, .008), .3, coat=.35); bump(RED, 38, .10, .004, 8); b_ = RED.node_tree.nodes["Principled BSDF"]; L_ = RED.node_tree.links
 c_ = mix(RED, noise(RED, 3, lo=.35, hi=.7), (.40, .010, .009), (.24, .006, .008)); runs = calc(RED, "MULTIPLY", noise(RED, 26, (1, 1, .05), .52, .72), .55); c_ = mix(RED, runs, c_, (.055, .012, .010))
 mud = calc(RED, "MULTIPLY", ramp(RED, height(RED), .06, .55, .85, 0), noise(RED, 14, lo=.3, hi=.65)); c_ = mix(RED, mud, c_, (.035, .025, .018))
-ao = N(RED, "AmbientOcclusion", Distance=.035, samples=3); c_ = mix(RED, ramp(RED, ao.outputs["AO"], .35, .85, .75, 0), c_, (.02, .008, .007)); chip = noise(RED, 45, lo=.70, hi=.715, detail=8); c_ = mix(RED, chip, c_, (.05, .045, .042))
+ao = N(RED, "AmbientOcclusion", Distance=.035, samples=3); c_ = mix(RED, ramp(RED, ao.outputs["AO"], .35, .85, .75, 0), c_, (.02, .008, .007)); chip = noise(RED, 17, lo=.715, hi=.735, detail=9); c_ = mix(RED, chip, c_, (.05, .045, .042))
 L_.new(c_, b_.inputs["Base Color"]); L_.new(ramp(RED, noise(RED, 7, (1, 1, .3)), 0, 1, .16, .48), b_.inputs["Roughness"])
 BLACK = mat("black", (.012, .012, .014), .35, coat=.4); STEEL = mat("steel", (.6, .6, .62), .25, 1); CREAM = mat("backboard", (.42, .37, .28), .5)
-GOLD = mat("gold", (.75, .47, .14), .38, 1); SIGN = mat("sign", (.9, .86, .74), .35, emit=(1, .86, .62), power=.85); LAMP = mat("lamp", emit=(1, .80, .52), power=15)
+GOLD = mat("gold", (.85, .55, .16), .42, .55); SIGN = mat("sign", (.9, .86, .74), .35, emit=(1, .86, .62), power=.85); LAMP = mat("lamp", emit=(1, .80, .52), power=15)
 tn_ = SIGN.node_tree; tn_.links.new(ramp(SIGN, noise(SIGN, 5, lo=.3, hi=.7), 0, 1, .55, 1.0), tn_.nodes["Principled BSDF"].inputs["Emission Strength"])
 tn_ = CREAM.node_tree; cr = mix(CREAM, noise(CREAM, 5, (1, 1, .4)), (.50, .45, .34), (.30, .26, .18)); cr = mix(CREAM, calc(CREAM, "MULTIPLY", noise(CREAM, 24, (1, 1, .06), .5, .75), .5), cr, (.12, .09, .05)); tn_.links.new(cr, tn_.nodes["Principled BSDF"].inputs["Base Color"])
 g_ = N(CREAM, "TexCoord"); w_ = N(CREAM, "TexNoise", noise_dimensions="4D", Scale=5.0, Detail=2.0, W=A.t * .55); v_ = N(CREAM, "TexVoronoi", Scale=15.0, feature="DISTANCE_TO_EDGE"); ad = N(CREAM, "MixRGB"); ad.inputs[0].default_value = .30     # rippling light on the wall under water
 tn_.links.new(g_.outputs["Object"], w_.inputs["Vector"]); tn_.links.new(g_.outputs["Object"], ad.inputs[1]); tn_.links.new(w_.outputs["Color"], ad.inputs[2]); tn_.links.new(ad.outputs[0], v_.inputs["Vector"])
-ca = calc(CREAM, "POWER", ramp(CREAM, v_.outputs["Distance"], 0, .20, 1, 0), 4); wl = Z0_ + A.depth; ca = calc(CREAM, "MULTIPLY", ca, ramp(CREAM, height(CREAM), wl - .01, wl - .6, .11, .01)); ca = calc(CREAM, "MULTIPLY", ca, ramp(CREAM, height(CREAM), wl - .005, wl, 1, 0))
+ca = calc(CREAM, "POWER", ramp(CREAM, v_.outputs["Distance"], 0, .26, 1, 0), 2.4); wl = Z0_ + A.depth; ca = calc(CREAM, "MULTIPLY", ca, ramp(CREAM, height(CREAM), wl - .01, wl - .6, .055, .008)); ca = calc(CREAM, "MULTIPLY", ca, ramp(CREAM, height(CREAM), wl - .005, wl, 1, 0))
 tn_.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .9, .62, 1); tn_.links.new(ca, tn_.nodes["Principled BSDF"].inputs["Emission Strength"])
 DUCK = mat("duck", (.93, .62, .02), .3, coat=.3); DUCK.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = .15; DUCK.node_tree.nodes["Principled BSDF"].inputs["Subsurface Scale"].default_value = .02; BEAK = mat("beak", (.85, .16, .01), .35)
 def thin_glass():
@@ -70,7 +70,7 @@ def water():
     m, t, o = nodes("water"); g = t.nodes.new("ShaderNodeBsdfGlass"); g.inputs["IOR"].default_value = 1.33; g.inputs["Roughness"].default_value = 0; g.inputs["Color"].default_value = (.93, .99, 1, 1)
     tr = t.nodes.new("ShaderNodeBsdfTransparent"); lp = t.nodes.new("ShaderNodeLightPath"); x = t.nodes.new("ShaderNodeMixShader")   # shadow rays pass, so the lamp lights what is under water
     t.links.new(lp.outputs["Is Shadow Ray"], x.inputs[0]); t.links.new(g.outputs[0], x.inputs[1]); t.links.new(tr.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs["Surface"])
-    v = t.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (.30, .68, .62, 1); v.inputs["Density"].default_value = 1.1; t.links.new(v.outputs[0], o.inputs["Volume"]); return m
+    v = t.nodes.new("ShaderNodeVolumeAbsorption"); v.inputs["Color"].default_value = (.40, .72, .80, 1); v.inputs["Density"].default_value = .95; t.links.new(v.outputs[0], o.inputs["Volume"]); return m
 PANE, WATER = thin_glass(), water(); DROP = water(); DROP.node_tree.links.remove(DROP.node_tree.nodes["Material Output"].inputs["Volume"].links[0])
 def drops(n, xs, zs, y, big=.0042, runs=0):        # raindrops standing on a face, drawn as flattened beads
     V, F = [], []; U, K = 8, 3
@@ -115,7 +115,7 @@ def face(ang):
         r.append(drops(1500, (-I + .04, I - .04), (ZG0, ZG1), y + .017, runs=45))
         for s in (-1, 1): r.append(drops(420, (s * (W - .05) - .036, s * (W - .05) + .036), (.1, 2.05), -W, .0036, 14))
         r.append(drops(260, (-I + .02, I - .02), (.08, ZG0 - .01), y - .001, .0036, 8)); r.append(drops(200, (-W + .02, W - .02), (2.07, 2.25), -W, .003, 6))
-    if ang == 0: r += [box(.285, .305, y - .035, y - .02, 1.02, 1.2, STEEL, .004), box(.288, .302, y - .03, y + .005, 1.03, 1.05, STEEL), box(.288, .302, y - .03, y + .005, 1.17, 1.19, STEEL)]
+    if ang == 0: r += [box(.285, .305, y - .035, y - .02, 1.02, 1.2, GOLD, .004), box(.288, .302, y - .03, y + .005, 1.03, 1.05, STEEL), box(.288, .302, y - .03, y + .005, 1.17, 1.19, STEEL)]
     turn(r, ang)
 def top(ang):
     r = [box(-.33, .33, -W - .012, -W + .02, 2.095, 2.215, BLACK, .003), box(-.32, .32, -W - .016, -W, 2.105, 2.205, SIGN)]
@@ -162,7 +162,7 @@ if A.depth > 0:
     for p in o.data.polygons: p.use_smooth = p.normal.z > .5
     # the duck
     dk = [ball((0, 0, .035), .085, DUCK, (1.25, .9, .68)), ball((.062, 0, .125), .052, DUCK), ball((-.1, 0, .068), .034, DUCK, (1.3, .8, .7)), ball((.118, 0, .118), .024, BEAK, (1.2, 1, .45))] + [ball((.098, s * .028, .142), .0085, BLACK) for s in (-1, 1)] + [ball((-.015, s * .07, .05), .045, DUCK, (1.2, .4, .7)) for s in (-1, 1)]
-    e = bpy.data.objects.new("duck", None); C.objects.link(e); e.location = (.0, -.22, min(zt + wave(.0, -.22) - .004, 1.85)); e.rotation_euler = (.05 * math.sin(1.3 * t), -.06 + .04 * math.sin(1.7 * t), math.radians(-28))
+    e = bpy.data.objects.new("duck", None); C.objects.link(e); e.location = (.0, -.22, min(zt + wave(.0, -.22) - .004, 1.785 + .012 * math.sin(1.9 * t))); e.rotation_euler = (.05 * math.sin(1.3 * t), -.06 + .04 * math.sin(1.7 * t), math.radians(-28 + 9 * math.sin(.8 * t)))
     for o in dk: o.parent = e
 
 # ---------- the street
@@ -225,7 +225,7 @@ me = bpy.data.meshes.new("splash"); me.from_pydata(V, [], F); add("splash", me, 
 # ---------- sky, camera, render
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.020, .030, .055, 1); bg.inputs[1].default_value = .7
 c = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", c); C.objects.link(cam); S.camera = cam; CP, CT, CL = timeline.camera(A.t); cam.location = CP; cam.rotation_euler = (Vector(CT) - cam.location).to_track_quat("-Z", "Y").to_euler()
-c.sensor_fit = "VERTICAL"; c.sensor_height = 36; c.lens = CL; c.dof.use_dof = True; c.dof.focus_distance = math.hypot(CP[0], CP[1]) - .45; c.dof.aperture_fstop = .55
+c.sensor_fit = "VERTICAL"; c.sensor_height = 36; c.lens = CL; c.dof.use_dof = True; c.dof.focus_distance = math.hypot(CP[0], CP[1]) - .45; c.dof.aperture_fstop = .55 * (CL / 88) ** 1.3
 r = S.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, A.scale; y = S.cycles; y.device = "CPU"; y.samples = A.samples; y.use_adaptive_sampling = True; y.adaptive_threshold = .03
 y.seed = round(A.t * 30); y.use_denoising = True; y.denoiser = "OPENIMAGEDENOISE"; y.max_bounces = 14; y.transmission_bounces = 10; y.transparent_max_bounces = 16; y.diffuse_bounces = 3; y.glossy_bounces = 5; y.caustics_reflective = y.caustics_refractive = False; y.sample_clamp_indirect = 4
 S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = .6; r.image_settings.file_format = "PNG"; r.filepath = os.path.join(H, A.out)
