@@ -1,19 +1,22 @@
-"""When the water stands where, and where the camera is, all taken from the voice (marks.json). Used by scene.py (the picture) and compose.py (the words)."""
+"""When the water stands where, and where the camera is, all taken from the voice (marks.json). Used by scene.py (the picture), compose.py (the words) and sound.py."""
 import json, math, os
-M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "marks.json")))
-FPS, DUR = 30, math.ceil((M["print"] + 1.2) * 10) / 10        # the phone box part; the print on its wall follows
-FULL, TOP = 1.955, 3.71                                      # full to the ceiling; Seathwaite Farm's gauge
-PLACES = [("London", .53, "london", "0.5 metres"), ("Manchester", .98, "manchester", "1 metre"), ("Keswick", 1.44, "keswick", "1.4 metres"), ("Seathwaite", TOP, "seath", "3.7 metres")]     # Environment Agency gauges, see gauges.json
-def ez(u): u = min(max(u, 0), 1); return u * u * u * (u * (6 * u - 15) + 10)
+M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "marks.json"))); IN = .0254
+FPS, DUR = 30, math.ceil((M["print"] + 1.2) * 10) / 10        # the phone booth part; the print on its wall follows
+FULL = 1.80; TOP = 536.24 * IN                                # full to the ceiling; Mount Waialeale's gauge
+PHX, SEA, NYC, MIA = 5.64 * IN, 34.64 * IN, 51.48 * IN, 61.07 * IN      # 1 January to 24 December 2026, see gauges.json
+def clip(u): return min(max(u, 0), 1)
+def ez(u): u = clip(u); return u * u * u * (u * (6 * u - 15) + 10)
 def keyed(K, t):
     for (a, p), (b, q) in zip(K, K[1:]):
         if t <= b: return p + (q - p) * ez((t - a) / max(b - a, 1e-6)) if t > a else p
     return K[-1][1]
-KEYS = [(0, .30), (M["london"] - .9, .36), (M["london"] + 1.0, .53), (M["manchester"] - .7, .53), (M["manchester"] + 1.0, .98), (M["keswick"] - .7, .98), (M["keswick"] + 1.9, 1.44), (M["seath"] + .6, 1.44), (M["fills"] + 1.5, FULL), (M["fills"] + 1.9, FULL), (M["metres"] + 1.2, TOP)]
+KEYS = [(0, .05), (M["phoenix"] - .8, .05), (M["phoenix"] + 1.0, PHX), (M["seattle"] - .6, PHX), (M["seattle"] + 1.4, SEA), (M["newyork"] - .6, SEA), (M["newyork"] + 1.2, NYC), (M["miami"] - .6, NYC), (M["miami"] + 1.0, MIA), (M["hawaii"] + 1.2, MIA), (M["fills"] + 1.4, FULL), (M["fills"] + 1.7, FULL), (M["feet"] + 1.0, TOP)]
 def level(t): return keyed(KEYS, t)
 def depth(t): return min(level(t), FULL)
-d_, f_, s_, v_ = M["duck"], M["fills"], M["send"], M["seath"]
-# each stop: time, way round (degrees), distance, camera height, height looked at, lens
-SHOTS = [(0, 20.8, 9.3, 1.12, .74, 128), (.25, 20.8, 9.3, 1.12, .74, 128), (3.6, 20.4, 9.2, 1.30, 1.76, 77), (v_ - .1, 16, 8.9, 1.30, 1.76, 79), (f_ + .5, 27, 4.7, .34, 2.10, 31), (M["metres"] + 1.4, 23, 4.7, .30, 2.80, 29), (M["wettest"] + .7, 21, 4.9, .34, 2.82, 29), (d_ + .5, 12, 6.6, 4.35, 3.90, 158), (s_ - .8, 9, 6.6, 4.30, 3.90, 168), (s_ + 2.3, 13, 10.2, 1.9, 2.66, 57), (DUR, 14, 10.0, 1.9, 2.66, 57)]
+h_, f_, e_, w_, d_, s_ = M["hawaii"], M["fills"], M["feet"], M["wettest"], M["duck"], M["send"]
+# each stop: time, way round (degrees), distance, camera height, height looked at, lens, sideways, how much is sharp
+SHOTS = [(0, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (.25, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (3.4, 20.5, 9.3, 1.25, 1.60, 79, .12, 1.9), (h_ + .4, 16, 9.0, 1.25, 1.60, 80, .12, 1.9), (f_ + 1.6, 26, 5.6, .42, 2.25, 31, .10, 2.4), (e_ + 1.1, 24, 17, .50, 7.6, 25, .12, 4), (w_ + .3, 22, 17.4, .50, 7.6, 25, .12, 4), (d_ + .4, 14, 6.4, 14.45, 14.05, 84, .24, 1.5), (s_ - .7, 11, 6.4, 14.42, 14.05, 90, .24, 1.5), (s_ + 2.4, 17, 21, 3.0, 7.5, 28, .12, 4), (DUR, 18, 21, 3.0, 7.5, 28, .12, 4)]
+def stop(k, t): return keyed([(s[0], s[k]) for s in SHOTS], t)
 def camera(t):
-    a, r, z, look, lens = (keyed([(s[0], math.log(s[k]) if k == 5 else s[k]) for s in SHOTS], t) for k in range(1, 6)); a = math.radians(a); return (-r * math.sin(a), -r * math.cos(a), z), (.10 * min(1, max(0, (t - 3) / 3)), 0, look), math.exp(lens)
+    a, z, look, side = math.radians(stop(1, t)), stop(3, t), stop(4, t), stop(6, t); r, lens = (math.exp(keyed([(s[0], math.log(s[k])) for s in SHOTS], t)) for k in (2, 5)); return (-r * math.sin(a), -r * math.cos(a), z), (side, 0, look), lens
+def sharp(t): return stop(7, t)

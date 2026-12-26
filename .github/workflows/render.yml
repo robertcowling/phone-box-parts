@@ -49,6 +49,6 @@ jobs:
       - run: |
           curl -sfL https://download.blender.org/release/Blender4.5/$B.tar.xz | tar xJ
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 > /dev/null
-          mkdir -p out; $B/blender -b -P scene.py -- --t 28 --scale 100 --samples 40 --out out/full.png 2>&1 | grep -E 'RENDER|rror'; test -s out/full.png
+          mkdir -p out; $B/blender -b -P scene.py -- --t 36.5 --scale 100 --samples 40 --out out/full.png 2>&1 | grep -E 'RENDER|rror'; test -s out/full.png
       - uses: actions/upload-artifact@v4
         with: {name: full, path: out/full.png, retention-days: 3}
