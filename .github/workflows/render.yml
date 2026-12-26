@@ -5,6 +5,7 @@ on:
       scale: {default: '33'}
       samples: {default: '12'}
       step: {default: '2', description: 'every nth frame'}
+      from: {default: '0', description: 'first frame'}
 permissions: {contents: read}
 env: {B: blender-4.5.18-linux-x64}
 jobs:
@@ -31,10 +32,11 @@ jobs:
         with: {path: '~/blender', key: 'blender-4.5.18', fail-on-cache-miss: true}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 > /dev/null
       - name: frames
-        env: {SCALE: '${{ inputs.scale }}', SAMPLES: '${{ inputs.samples }}', STEP: '${{ inputs.step }}', I: '${{ matrix.i }}'}
+        env: {SCALE: '${{ inputs.scale }}', SAMPLES: '${{ inputs.samples }}', STEP: '${{ inputs.step }}', I: '${{ matrix.i }}', FROM: '${{ inputs.from }}'}
         run: |
           set -o pipefail; mkdir -p out; TOTAL=$(python3 -c 'import timeline as T; print(round(T.DUR * T.FPS))')
           for ((n = I * STEP; n < $TOTAL; n += 20 * STEP)); do
+            ((n < FROM)) && continue
             f=$(printf 'f%04d.png' $n); t=$(python3 -c "print($n / 30)")
             ~/blender/blender -b -P scene.py -- --t $t --scale $SCALE --samples $SAMPLES --out out/$f 2>&1 | grep -E 'RENDER|rror'; test -s out/$f
           done
