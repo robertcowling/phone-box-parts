@@ -237,14 +237,14 @@ MOON = mat("moon", emit=(1, .90, .72), power=2.6); moon = ball((560, 2600, 88), 
 for o in [q for q in bpy.data.objects if q.data and getattr(q.data, "materials", None) and MOON.name in q.data.materials]: o.visible_glossy = False
 # the moon's path on the sea: hundreds of separate glints, each opening and closing as the swell turns it
 gr = random.Random(8); vs, fs = [], []; eye = Vector((-1.4, -6.2, 14.4)); az0 = math.atan2(560 - eye.x, 2600 - eye.y)
-for k in range(900):
-    down = math.radians(.14 + 7.0 * gr.random() ** 1.7); az = az0 + math.radians(gr.gauss(0, .55 + .20 * math.degrees(down))); ph, sp = gr.uniform(0, 6.283), gr.uniform(1.6, 4.2); on = max(0, math.sin(ph + sp * A.t)) ** 1.5; wide = math.radians(gr.uniform(.10, .42)) * (.55 + .16 * math.degrees(down)) * on; tall = math.radians(.022 + .011 * math.degrees(down)) * (.4 + .6 * on)
+for k in range(1500):
+    down = math.radians(.14 + 7.0 * gr.random() ** 1.7); az = az0 + math.radians(gr.gauss(0, .55 + .20 * math.degrees(down))); ph, sp = gr.uniform(0, 6.283), gr.uniform(1.6, 4.2); on = max(0, math.sin(ph + sp * A.t)) ** 1.5; wide = math.radians(gr.uniform(.08, .30)) * (.55 + .05 * math.degrees(down)) * on; tall = math.radians(.020 + .004 * math.degrees(down)) * (.4 + .6 * on)
     if on < .06: continue
     d = 14.1 / math.tan(down)
     if d < 100: continue
     cx, cy = eye.x + d * math.sin(az), eye.y + d * math.cos(az); hw, hh = d * wide / 2, d * tall; ux, uy = math.cos(az), -math.sin(az); n = len(vs)
     vs += [(cx - ux * hw, cy - uy * hw, .32 + hh / 2), (cx, cy, .32), (cx + ux * hw, cy + uy * hw, .32 + hh / 2), (cx, cy, .32 + hh)]; fs.append((n, n + 1, n + 2, n + 3))
-me = bpy.data.meshes.new("glints"); me.from_pydata(vs, [], fs); add("glints", me, mat("glint", (0, 0, 0), 1, emit=(1, .88, .70), power=2.2 * UP))
+me = bpy.data.meshes.new("glints"); me.from_pydata(vs, [], fs); add("glints", me, mat("glint", (0, 0, 0), 1, emit=(1, .88, .70), power=1.5 * UP))
 light("AREA", (-2.2, -3.4, Z0 + LEVEL + 2.4), UP * 150, (1, .93, .82), 1.4, (0, -.3, Z0 + LEVEL)); light("AREA", (2.6, 2.2, Z0 + LEVEL + 1.6), UP * 70, (.55, .80, 1), 1.2, (0, -.3, Z0 + LEVEL))      # the duck's own light, up there
 for k in range(150): x, y = random.uniform(-90, 130), random.uniform(42, 92); ball((x, y, random.uniform(1, 5)), .11, random.choice((GLOW, GLOW, HEAD)))      # the town between here and the shore
 

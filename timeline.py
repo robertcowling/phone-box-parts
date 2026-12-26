@@ -10,12 +10,12 @@ def keyed(K, t):
     for (a, p), (b, q) in zip(K, K[1:]):
         if t <= b: return p + (q - p) * ez((t - a) / max(b - a, 1e-6)) if t > a else p
     return K[-1][1]
-KEYS = [(0, .05), (M["phoenix"] - .8, .05), (M["phoenix"] + 1.0, PHX), (M["seattle"] - .6, PHX), (M["seattle"] + 1.4, SEA), (M["newyork"] - .6, SEA), (M["newyork"] + 1.2, NYC), (M["miami"] - .6, NYC), (M["miami"] + 1.0, MIA), (M["hawaii"] + 1.2, MIA), (M["fills"] + 1.4, FULL), (M["fills"] + 1.7, FULL), (M["feet"] + 1.0, TOP)]
+KEYS = [(0, .05), (M["phoenix"] - .8, .05), (M["phoenix"] + 1.0, PHX), (M["seattle"] - .6, PHX), (M["seattle"] + 1.4, SEA), (M["newyork"] - .6, SEA), (M["newyork"] + 1.2, NYC), (M["five"] - .05, NYC), (M["five"] + .55, MIA + .11), (M["five"] + 1.0, MIA - .03), (M["five"] + 1.5, MIA), (M["hawaii"] + 1.2, MIA), (M["fills"] + 1.4, FULL), (M["fills"] + 1.7, FULL), (M["feet"] + 1.0, TOP)]
 def level(t): return keyed(KEYS, t)
 def depth(t): return min(level(t), FULL)
 h_, f_, e_, w_, d_, s_ = M["hawaii"], M["fills"], M["feet"], M["wettest"], M["duck"], M["send"]
 # each stop: time, way round (degrees), distance, camera height, height looked at, lens, sideways, how much is sharp
-SHOTS = [(0, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (.25, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (3.4, 20.5, 9.3, 1.25, 1.75, 68, .12, 1.9), (h_ + .4, 16, 9.0, 1.25, 1.75, 68, .12, 1.9), (f_ + 1.6, 26, 5.6, .42, 2.25, 31, .10, 2.4), (e_ + 1.1, 24, 17, .50, 7.6, 25, .12, 4), (w_ + .3, 22, 17.4, .50, 7.6, 25, .12, 4), (d_ + .4, 14, 6.4, 14.45, 14.05, 84, .24, 1.5), (s_ - .7, 11, 6.4, 14.42, 14.05, 90, .24, 1.5), (s_ + 2.4, 17, 21, 3.0, 7.5, 28, .12, 4), (DUR, 18, 21, 3.0, 7.5, 28, .12, 4)]
+SHOTS = [(0, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (.25, 20.5, 9.3, 1.10, .62, 142, .02, 1.9), (3.4, 20.5, 9.3, 1.25, 1.75, 68, .12, 1.9), (M["miami"] - .3, 18.5, 9.2, 1.25, 1.75, 68, .12, 1.9), (M["five"] - .1, 18, 9.2, 1.25, 1.78, 71, .12, 1.9), (M["five"] + .6, 17.5, 9.2, 1.25, 1.98, 77, .12, 1.9), (h_ - .2, 16.5, 9.0, 1.25, 1.98, 77, .12, 1.9), (h_ + .9, 16, 9.0, 1.25, 1.80, 68, .12, 1.9), (f_ + 1.6, 26, 5.6, .42, 2.25, 31, .10, 2.4), (e_ + 1.1, 24, 17, .50, 7.6, 25, .12, 4), (w_ + .3, 22, 17.4, .50, 7.6, 25, .12, 4), (d_ + .4, 14, 6.4, 14.45, 14.05, 84, .24, 1.5), (M["duck_end"] + .05, 11, 6.4, 14.42, 14.05, 90, .24, 1.5), (s_ + 1.5, 17, 21, 3.0, 7.5, 28, .12, 4), (DUR, 18, 21, 3.0, 7.5, 28, .12, 4)]
 def stop(k, t): return keyed([(s[0], s[k]) for s in SHOTS], t)
 def camera(t):
     a, z, look, side = math.radians(stop(1, t)), stop(3, t), stop(4, t), stop(6, t); r, lens = (math.exp(keyed([(s[0], math.log(s[k])) for s in SHOTS], t)) for k in (2, 5)); return (-r * math.sin(a), -r * math.cos(a), z), (side, 0, look), lens
