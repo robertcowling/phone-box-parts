@@ -218,8 +218,8 @@ for z, m in ((3.62, RN_), (3.14, TN_), (2.56, TN_)): box(XC - 9.2, XC + 7.2, Y -
 def neon(body, size, x, y, z, m, tube, font="arialbd.ttf"):       # letters drawn in glass tube
     c = bpy.data.curves.new("neon", "FONT"); c.body = body; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.fill_mode = "NONE"; c.bevel_depth = tube; c.space_character = 1.12; c.font = bpy.data.fonts.load("C:/Windows/Fonts/" + font if os.name == "nt" else "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf")
     o = bpy.data.objects.new("neon", c); C.objects.link(o); c.materials.append(m); o.location = (x, y, z); o.rotation_euler.x = math.pi / 2; return o
-neon("DINER", 1.55, XC - .42, Y - .3, 4.75, RN_, .042); neon("DINER", 1.55, XC - .42, Y - .18, 4.75, WN_, .012)
-for x in (XC - 2.1, XC - .7, XC + .7, XC + 2.1): box(x - .03, x + .03, Y - .1, Y - .04, 3.5, 5.4, BLACK)
+neon("DINER", 1.0, XC - .42, Y - .3, 4.45, RN_, .042); neon("DINER", 1.0, XC - .42, Y - .18, 4.45, WN_, .012)
+for x in (XC - 1.6, XC - .8, XC, XC + .8): box(x - .03, x + .03, Y - .1, Y - .04, 3.5, 4.7, BLACK)
 neon("OPEN", .42, XC + 2.55, Y - .12, 1.98, TN_, .018); neon("EAT", .5, XC - 2.35, Y - .12, 1.98, RN_, .02)
 for h in range(-4, 6): x = h * 7 + 4; z = 4.5 + 3 * random.random(); box(x - 3.4, x + 3.4, 34, 40, 0, z, DARK); [box(x + q - .5, x + q + .5, 33.95, 34, zz, zz + 1.2, INN) for q in (-2, 0, 2) for zz in (1.2, 3.6) if random.random() < .35 and zz + 1.2 < z]
 GLOW = mat("street", emit=(1, .50, .16), power=45); HEAD = mat("head", emit=(1, .86, .66), power=60); TAIL = mat("tail", emit=(1, .03, .01), power=22); GREEN = mat("green", emit=(.05, 1, .45), power=16)
